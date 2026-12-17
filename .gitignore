@@ -61,3 +61,10 @@ extern.cmake
 # CMake stuff
 [Bb]uild/
 cmake-build-*/
+
+# QPM2
+qpm.settings.json
+*.qpkg
+toolchain.json
+!qpm2.json
+!qpm2.shared.json

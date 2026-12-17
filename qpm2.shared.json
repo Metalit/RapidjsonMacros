@@ -1,0 +1,28 @@
+{
+  "$schema": "https://raw.githubusercontent.com/QuestPackageManager/QPM.Package/refs/heads/main/qpm.shared.schema.json",
+  "config": {
+    "configVersion": "2.0.0",
+    "id": "rapidjson-macros",
+    "version": "3.0.1",
+    "additionalData": {
+      "description": "",
+      "author": "",
+      "license": "",
+      "url": "https://github.com/Metalit/RapidjsonMacros"
+    },
+    "workspace": {
+      "scripts": {
+        "build": [
+          "cmake -P package.cmake"
+        ]
+      },
+      "cmake": false
+    },
+    "dependencies": {},
+    "devDependencies": {},
+    "dependenciesDirectory": "extern",
+    "sharedDirectory": "build/shared"
+  },
+  "restoredDependencies": {},
+  "env": {}
+}

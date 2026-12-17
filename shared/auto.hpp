@@ -160,7 +160,7 @@ namespace rapidjson_macros_auto {
         rapidjson::Value local(rapidjson::kArrayType);
         rapidjson::Value& newValue = addToExisting ? jsonObject : local;
         for (auto const& element : var) {
-            newValue.GetArray().PushBack(SerializeValue(element, allocator), allocator);
+            newValue.GetArray().PushBack(SerializeValue<T>(element, allocator), allocator);
         }
         if constexpr (!addToExisting) {
             auto name = GetJSONString(GetDefaultName(jsonName), allocator);
@@ -177,7 +177,7 @@ namespace rapidjson_macros_auto {
         rapidjson::Value local(rapidjson::kArrayType);
         rapidjson::Value& newValue = addToExisting ? jsonObject : local;
         for (auto const& element : var.value()) {
-            newValue.GetArray().PushBack(SerializeValue(element, allocator), allocator);
+            newValue.GetArray().PushBack(SerializeValue<T>(element, allocator), allocator);
         }
         if constexpr (!addToExisting) {
             auto name = GetJSONString(GetDefaultName(jsonName), allocator);

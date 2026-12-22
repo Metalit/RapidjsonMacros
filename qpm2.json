@@ -1,17 +1,25 @@
 {
+  "$schema": "https://raw.githubusercontent.com/QuestPackageManager/QPM.Package/refs/heads/main/qpm.schema.json",
   "configVersion": "2.0.0",
   "id": "rapidjson-macros",
-  "version": "3.0.1",
+  "version": "3.0.2",
   "additionalData": {
+    "description": "Macros to parse and write JSON through intuitive structs",
+    "author": "Metalit",
+    "license": "MIT",
     "url": "https://github.com/Metalit/RapidjsonMacros"
   },
   "workspace": {
     "scripts": {
       "build": [
         "cmake -P package.cmake"
+      ],
+      "test": [
+        "g++ -std=c++23 -Iinclude -Ishared ./src/*.cpp -o rjmtest.exe",
+        "./rjmtest.exe"
       ]
     },
-    "cmake": false
+    "ndk": "^30.0.16248370"
   },
   "dependencies": {},
   "devDependencies": {},

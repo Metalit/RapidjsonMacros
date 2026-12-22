@@ -4,10 +4,12 @@ A library of macros to create c++ structs that can validate and parse almost any
 
 ## How To Use
 
-This is a QPM package, so run `qpm dependency add rapidjson-macros` and `qpm restore`. It's also used in the `config-utils` package.
+Add `rapidjson-macros` to your QPM2 dependencies, run `qpm2 restore`, and include `rapidjson-macros/macros.hpp`.
+
+To package from source, run `git submodule update --init`, `qpm2 restore`, then `qpm2 qpkg rapidjson-macros.qpkg`. This stages the public headers and RapidJSON license under `build/shared`.
 
 Documentation can be found in the comments in `macros.hpp`.
 
 ## Local Test
 
-Make sure gcc is on path, then run `build.ps1` and `test.ps1`.
+With GCC on the path, run `./build.ps1` and then `./rjmtest.exe`.

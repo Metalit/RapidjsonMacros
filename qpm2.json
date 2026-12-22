@@ -1,0 +1,20 @@
+{
+  "configVersion": "2.0.0",
+  "id": "rapidjson-macros",
+  "version": "3.0.1",
+  "additionalData": {
+    "url": "https://github.com/Metalit/RapidjsonMacros"
+  },
+  "workspace": {
+    "scripts": {
+      "build": [
+        "cmake -P package.cmake"
+      ]
+    },
+    "cmake": false
+  },
+  "dependencies": {},
+  "devDependencies": {},
+  "dependenciesDirectory": "extern",
+  "sharedDirectory": "build/shared"
+}

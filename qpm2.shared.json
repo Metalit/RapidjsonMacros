@@ -19,8 +19,7 @@
           "g++ -std=c++23 -Iinclude -Ishared ./src/*.cpp -o rjmtest.exe",
           "./rjmtest.exe"
         ]
-      },
-      "ndk": "^30.0.16248370"
+      }
     },
     "dependencies": {},
     "devDependencies": {},

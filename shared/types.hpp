@@ -64,7 +64,7 @@ namespace rapidjson_macros_types {
         static constexpr bool value = !std::is_same_v<T, U>;
     };
     template <class T>
-    struct uniq_impl<T, bool> {  // dummy type, doesn't matter
+    struct uniq_impl<T, void> {
         static constexpr bool value = true;
     };
 

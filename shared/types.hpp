@@ -5,7 +5,6 @@
 #include "rapidjson/include/rapidjson/document.h"
 
 #include <concepts>
-#include <functional>
 #include <map>
 #include <optional>
 #include <vector>
@@ -162,10 +161,23 @@ namespace rapidjson_macros_types {
         ConstructorRunner() { T(); }
     };
 
+    // stores the functions as a single type, to avoid instantiating a vector (and std::function) for every struct and reduce compile time/size
+    template <class... Args>
+    class FunctionList {
+        std::vector<void (*)()> functions;
+
+       public:
+        void emplace_back(void (*function)(Args...)) { functions.emplace_back(reinterpret_cast<void (*)()>(function)); }
+        void Run(Args... args) const {
+            for (auto function : functions)
+                reinterpret_cast<void (*)(Args...)>(function)(args...);
+        }
+    };
+
     template <class T>
-    using SerializersT = std::vector<std::function<void(T const*, rapidjson::Value&, rapidjson::Document::AllocatorType&)>>;
+    using SerializersT = FunctionList<T const*, rapidjson::Value&, rapidjson::Document::AllocatorType&>;
     template <class T>
-    using DeserializersT = std::vector<std::function<void(T*, rapidjson::Value&)>>;
+    using DeserializersT = FunctionList<T*, rapidjson::Value&>;
 
     template <class... Ts>
     struct type_list {};
@@ -273,18 +285,13 @@ namespace rapidjson_macros_types {
         }
 
        private:
-        template <class S>
-        static void RunFunctions(std::vector<std::function<S>> const& functions, auto&&... args) {
-            for (auto& function : functions)
-                function(args...);
-        }
         template <class... Ss>
         static void RunSerializers(T const* self, rapidjson::Value& jsonObject, rapidjson::Document::AllocatorType& allocator, type_list<Ss...>) {
-            (RunFunctions(Ss::serializers(), self, jsonObject, allocator), ...);
+            (Ss::serializers().Run(self, jsonObject, allocator), ...);
         }
         template <class... Ss>
         static void RunDeserializers(T* self, rapidjson::Value& jsonValue, type_list<Ss...>) {
-            (RunFunctions(Ss::deserializers(), self, jsonValue), ...);
+            (Ss::deserializers().Run(self, jsonValue), ...);
         }
     };
 

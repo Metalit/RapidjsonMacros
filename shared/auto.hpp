@@ -87,11 +87,10 @@ namespace rapidjson_macros_auto {
         if (!value.IsArray())
             throw JSONException(GetNameString(jsonName) + TYPE_EXCEPTION_STRING(value, var));
         var.clear();
-        for (auto it = value.Begin(); it != value.End();) {
+        for (auto it = value.Begin(); it != value.End(); ++it) {
             auto helper = EmplaceWrapper<T>(var);
             try {
                 DeserializeValue(*it, helper.ref(), THROW_TYPE_EXCEPTION_FALLBACK(*it, helper.ref()));
-                it = value.Erase(it);
             } catch (JSONException const& e) {
                 throw JSONException(GetNameString(jsonName) + "[" + std::to_string(it - value.Begin()) + "]" + e.what());
             }
@@ -113,12 +112,11 @@ namespace rapidjson_macros_auto {
         if (!var)
             var.emplace();
         var->clear();
-        for (auto it = value.Begin(); it != value.End();) {
+        for (auto it = value.Begin(); it != value.End(); ++it) {
             auto helper = EmplaceWrapper<T>(*var);
             try {
                 if (!DeserializeValue(*it, helper.ref(), fallback))
                     return;
-                it = value.Erase(it);
             } catch (JSONException const& e) {
                 return fallback();  // configurable to throw exception?
                 // throw JSONException(GetNameString(jsonName) + "[" + std::to_string(it - value.Begin()) + "]" + e.what());
@@ -139,12 +137,11 @@ namespace rapidjson_macros_auto {
         if (!value.IsArray())
             return fallback();
         var.clear();
-        for (auto it = value.Begin(); it != value.End();) {
+        for (auto it = value.Begin(); it != value.End(); ++it) {
             auto helper = EmplaceWrapper<T>(var);
             try {
                 if (!DeserializeValue(*it, helper.ref(), fallback))
                     return;
-                it = value.Erase(it);
             } catch (JSONException const& e) {
                 return fallback();  // configurable to throw exception?
                 // throw JSONException(GetNameString(jsonName) + "[" + std::to_string(it - value.Begin()) + "]" + e.what());

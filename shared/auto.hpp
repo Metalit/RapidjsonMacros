@@ -216,7 +216,7 @@ namespace rapidjson_macros_auto {
             var.emplace();
         var->clear();
         for (auto it = value.MemberBegin(); it != value.MemberEnd();) {
-            auto& inst = var[it->name.GetString()] = T();
+            auto& inst = (*var)[it->name.GetString()] = T();
             try {
                 if (!DeserializeValue(it->value, inst, fallback))
                     return;

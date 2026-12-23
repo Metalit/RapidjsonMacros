@@ -163,62 +163,46 @@ namespace rapidjson_macros_types {
     };
 
     template <class T>
-    concept HasIalizers = requires(T t) {
-        T::serializers().size();
-        T::deserializers().size();
-    };
-
-    template <class T>
     using SerializersT = std::vector<std::function<void(T const*, rapidjson::Value&, rapidjson::Document::AllocatorType&)>>;
     template <class T>
     using DeserializersT = std::vector<std::function<void(T*, rapidjson::Value&)>>;
 
-    template <class T>
-    SerializersT<T> Serializers() {
-        return {};
-    }
-    template <class T>
-    DeserializersT<T> Deserializers() {
-        return {};
-    }
+    template <class... Ts>
+    struct type_list {};
 
-    template <class T, class P>
-    SerializersT<T> Serializers() {
-        if constexpr (HasIalizers<P>) {
-            SerializersT<T> ret;
-            for (auto& f : P::serializers()) {
-                ret.emplace_back([f](T const* self, auto& p1, auto& p2) { f(static_cast<P::SelfType const*>(self), p1, p2); });
-            }
-            return ret;
-        } else
-            return {};
-    }
-    template <class T, class P>
-    DeserializersT<T> Deserializers() {
-        if constexpr (HasIalizers<P>) {
-            DeserializersT<T> ret;
-            for (auto& f : P::deserializers()) {
-                ret.emplace_back([f](T* self, auto& p1) { f(static_cast<P::SelfType*>(self), p1); });
-            }
-            return ret;
-        } else
-            return {};
-    }
+    // appends the types in the second list that aren't already in the first
+    template <class L1, class L2>
+    struct append_unique_impl {
+        using type = L1;
+    };
+    template <class... Ts, class U, class... Us>
+    struct append_unique_impl<type_list<Ts...>, type_list<U, Us...>> {
+        using appended = std::conditional_t<(std::is_same_v<Ts, U> || ...), type_list<Ts...>, type_list<Ts..., U>>;
+        using type = typename append_unique_impl<appended, type_list<Us...>>::type;
+    };
 
-    template <class T, class P1, class P2, class... Ps>
-    SerializersT<T> Serializers() {
-        auto ret = Serializers<T, P2, Ps...>();
-        for (auto& f : Serializers<T, P1>())
-            ret.emplace_back(f);
-        return ret;
-    }
+    // combines the hierarchies of all bases in the order they are declared, skipping any that aren't json structs
+    template <class L, class... Ps>
+    struct hierarchy_impl {
+        using type = L;
+    };
+    template <class L, class P, class... Ps>
+    struct hierarchy_impl<L, P, Ps...> {
+        using type = typename hierarchy_impl<L, Ps...>::type;
+    };
+    template <class L, class P, class... Ps>
+    requires requires { typename P::SelfHierarchy; }
+    struct hierarchy_impl<L, P, Ps...> {
+        using type = typename hierarchy_impl<typename append_unique_impl<L, typename P::SelfHierarchy>::type, Ps...>::type;
+    };
 
-    template <class T, class P1, class P2, class... Ps>
-    DeserializersT<T> Deserializers() {
-        auto ret = Deserializers<T, P2, Ps...>();
-        for (auto& f : Deserializers<T, P1>())
-            ret.emplace_back(f);
-        return ret;
+    // all json structs that T is made of, with bases before the structs derived from them, and shared virtual bases only included once
+    template <class T, class... Ps>
+    using hierarchy_t = typename append_unique_impl<typename hierarchy_impl<type_list<>, Ps...>::type, type_list<T>>::type;
+
+    template <class T, class... Ss>
+    constexpr bool has_unique_bases(type_list<Ss...>) {
+        return (std::is_convertible_v<T*, Ss*> && ...);
     }
 
     template <class N, class U>
@@ -251,20 +235,14 @@ namespace rapidjson_macros_types {
             rapidjson::Value jsonObject(rapidjson::kObjectType);
             if (T::keepExtraFields && self->extraFields)
                 jsonObject.CopyFrom(*self->extraFields.document, allocator);
-            for (auto& method : serializers())
-                method(self, jsonObject, allocator);
+            RunSerializers(self, jsonObject, allocator, SelfHierarchy());
             return jsonObject;
         }
         static void Deserialize(T* self, rapidjson::Value& jsonValue) {
-            for (auto& method : deserializers())
-                method(self, jsonValue);
+            RunDeserializers(self, jsonValue, SelfHierarchy());
             if (T::keepExtraFields)
                 self->extraFields = jsonValue;
         }
-        template <class S, class P>
-        friend SerializersT<S> Serializers();
-        template <class S, class P>
-        friend DeserializersT<S> Deserializers();
         static inline constexpr bool keepExtraFields = false;
         rapidjson_macros_types::CopyableValue extraFields;
         bool operator==(Parent<T, Ps...> const& rhs) const {
@@ -273,10 +251,15 @@ namespace rapidjson_macros_types {
             return T::Serialize((T*) this, allocator) == T::Serialize((T*) &rhs, allocator);
         };
         using SelfType = T;
+        using SelfHierarchy = hierarchy_t<T, Ps...>;
 
        protected:
+        template <class S, class... Bs>
+        friend struct Parent;
+
+        // only the functions of T itself, not including any bases
         static inline SerializersT<T>& serializers() {
-            static auto instance = Serializers<T, Ps...>();
+            static SerializersT<T> instance;
             return instance;
         }
         static inline DeserializersT<T>& deserializers() {
@@ -284,8 +267,24 @@ namespace rapidjson_macros_types {
                 !has_self_field<T> || has_one_field<T>, "A SELF_OBJECT_NAME field must be the only field in its struct, including inherited fields"
             );
             static_assert(!has_self_field<T> || !T::keepExtraFields, "KEEP_EXTRA_FIELDS cannot be used in a struct with a SELF_OBJECT_NAME field");
-            static auto instance = Deserializers<T, Ps...>();
+            static_assert(has_unique_bases<T>(SelfHierarchy()), "A json struct can only be inherited from multiple times with virtual inheritance");
+            static DeserializersT<T> instance;
             return instance;
+        }
+
+       private:
+        template <class S>
+        static void RunFunctions(std::vector<std::function<S>> const& functions, auto&&... args) {
+            for (auto& function : functions)
+                function(args...);
+        }
+        template <class... Ss>
+        static void RunSerializers(T const* self, rapidjson::Value& jsonObject, rapidjson::Document::AllocatorType& allocator, type_list<Ss...>) {
+            (RunFunctions(Ss::serializers(), self, jsonObject, allocator), ...);
+        }
+        template <class... Ss>
+        static void RunDeserializers(T* self, rapidjson::Value& jsonValue, type_list<Ss...>) {
+            (RunFunctions(Ss::deserializers(), self, jsonValue), ...);
         }
     };
 

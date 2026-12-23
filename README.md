@@ -12,4 +12,4 @@ Documentation can be found in the comments in `macros.hpp`.
 
 ## Local Test
 
-With GCC on the path, run `./build.ps1` and then `./rjmtest.exe`.
+With GCC on the path, run `qpm2 s test`.

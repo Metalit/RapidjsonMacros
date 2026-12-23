@@ -196,7 +196,7 @@ class TypeOptions {
     template <typename T>
     requires(std::is_convertible_v<T, TDefault> || (std::is_convertible_v<T, Ts> || ...))
     void SetValue(T&& value) {
-        rapidjson_macros_types::first_convertible_t<std::remove_reference_t<T>, TDefault, Ts...> const& casted = value;
+        rapidjson_macros_types::best_convertible_t<std::remove_cvref_t<T>, TDefault, Ts...> const& casted = value;
         storedValue.Emplace();
         storedValue = rapidjson_macros_serialization::SerializeValue(casted, storedValue.document->GetAllocator());
     }

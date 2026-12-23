@@ -79,9 +79,22 @@ namespace rapidjson_macros_types {
     struct first_convertible_impl<From, U> {
         using type = std::conditional_t<std::is_convertible_v<From, U>, U, From>;
     };
+    template <class From, class U, class... Ts>
+    struct first_match_impl {
+        using type = std::conditional_t<std::is_same_v<From, U>, U, typename first_match_impl<From, Ts...>::type>;
+        static constexpr bool valid = std::is_same_v<From, U> || first_match_impl<From, Ts...>::valid;
+    };
+    template <class From, class U>
+    struct first_match_impl<From, U> {
+        using type = U;
+        static constexpr bool valid = std::is_same_v<From, U>;
+    };
 
     template <class From, class... Ts>
-    using first_convertible_t = typename first_convertible_impl<From, Ts...>::type;
+    using best_convertible_t = std::conditional_t<
+        first_match_impl<From, Ts...>::valid,
+        typename first_match_impl<From, Ts...>::type,
+        typename first_convertible_impl<From, Ts...>::type>;
 
     template <class T>
     struct container_impl {

@@ -23,8 +23,10 @@ namespace rapidjson_macros_auto {
     }
     template <class T>
     void Deserialize(std::optional<T>& var, auto const& jsonName, rapidjson::Value& jsonValue) {
-        auto fallback = [&var]() {
+        auto fallback = [&var, &jsonValue, &jsonName]() {
             var = std::nullopt;
+            // Should these be left in and go in extraFields on failure?
+            RemoveMember(jsonValue, jsonName);
         };
         auto&& [value, success] = GetMember(jsonValue, jsonName, fallback);
         if (!success)
@@ -40,8 +42,9 @@ namespace rapidjson_macros_auto {
     }
     template <class T, with_constructible<T> D = T>
     void Deserialize(T& var, auto const& jsonName, D const& defaultValue, rapidjson::Value& jsonValue) {
-        auto fallback = [&var, &defaultValue]() {
+        auto fallback = [&var, &defaultValue, &jsonValue, &jsonName]() {
             var = defaultValue;
+            RemoveMember(jsonValue, jsonName);
         };
         auto&& [value, success] = GetMember(jsonValue, jsonName, fallback);
         if (!success)

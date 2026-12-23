@@ -63,6 +63,10 @@ class _JSONValueAdder_##name { \
     friend class rapidjson_macros_types::ConstructorRunner<_JSONValueAdder_##name>; \
     static inline rapidjson_macros_types::ConstructorRunner<_JSONValueAdder_##name> _##name##_JSONValueAdderInstance; \
 }; \
+friend void _JSONField(rapidjson_macros_types::FieldOf<SelfType>, _JSONValueAdder_##name*); \
+friend void _JSONSelfField( \
+    rapidjson_macros_types::FieldOf<SelfType>, rapidjson_macros_types::self_field_t<decltype(jsonName), _JSONValueAdder_##name>* \
+); \
 type name
 #pragma endregion
 
@@ -91,6 +95,10 @@ class _JSONValueAdder_##name { \
    public: \
     static type& GetDefault() { return _def<bool>(); } \
 }; \
+friend void _JSONField(rapidjson_macros_types::FieldOf<SelfType>, _JSONValueAdder_##name*); \
+friend void _JSONSelfField( \
+    rapidjson_macros_types::FieldOf<SelfType>, rapidjson_macros_types::self_field_t<decltype(jsonName), _JSONValueAdder_##name>* \
+); \
 type name = _JSONValueAdder_##name::GetDefault()
 #pragma endregion
 
@@ -126,8 +134,9 @@ type name = _JSONValueAdder_##name::GetDefault()
 // multiple candidate names can be used for deserialization, and the first name will be used for serialization
 #define NAME_OPTS(...) std::vector({__VA_ARGS__})
 
-// can use this instead of a name to have a vector or map serialize and deserialize from the json object itself,
+// can use this instead of a name to have a value serialize and deserialize from the json object itself,
 // instead of being a field with a name inside the object
+// it must be the only field in the struct, including inherited fields, and can't be used with KEEP_EXTRA_FIELDS
 #define SELF_OBJECT_NAME rapidjson_macros_types::SelfValueType()
 
 // a class that can accept multiple types

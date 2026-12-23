@@ -221,6 +221,30 @@ namespace rapidjson_macros_types {
         return ret;
     }
 
+    template <class N, class U>
+    using self_field_t = std::conditional_t<std::is_same_v<std::remove_cvref_t<N>, SelfValueType>, SelfValueType, U>;
+
+    // the field macros declare friend functions, which are used here to detect duplicates and the presence of SelfValueType
+    template <class T>
+    struct FieldSearch {};
+
+    template <class S>
+    struct FieldOf {
+        template <class T>
+        requires(std::is_base_of_v<S, T>)
+        FieldOf(FieldSearch<T>);
+    };
+
+    // return type must be anything different from the return type in the macros, which is void
+    int _JSONSelfField(...);
+    template <class T>
+    concept has_self_field = !requires(FieldSearch<T> search, SelfValueType* self) {
+        { _JSONSelfField(search, self) } -> std::same_as<int>;
+    };
+    // the call is ambiguous with more than one field
+    template <class T>
+    concept has_one_field = requires(FieldSearch<T> search) { _JSONField(search, nullptr); };
+
     template <class T, class... Ps>
     struct Parent : Ps... {
         static rapidjson::Value Serialize(T const* self, rapidjson::Document::AllocatorType& allocator) {
@@ -256,6 +280,10 @@ namespace rapidjson_macros_types {
             return instance;
         }
         static inline DeserializersT<T>& deserializers() {
+            static_assert(
+                !has_self_field<T> || has_one_field<T>, "A SELF_OBJECT_NAME field must be the only field in its struct, including inherited fields"
+            );
+            static_assert(!has_self_field<T> || !T::keepExtraFields, "KEEP_EXTRA_FIELDS cannot be used in a struct with a SELF_OBJECT_NAME field");
             static auto instance = Deserializers<T, Ps...>();
             return instance;
         }

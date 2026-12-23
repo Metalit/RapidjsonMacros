@@ -157,6 +157,8 @@ namespace rapidjson_macros_auto {
     template <class T>
     void Serialize(std::vector<T> const& var, auto const& jsonName, rapidjson::Value& jsonObject, rapidjson::Document::AllocatorType& allocator) {
         constexpr bool addToExisting = std::is_same_v<decltype(jsonName), SelfValueType const&>;
+        if constexpr (addToExisting)
+            jsonObject.SetArray();
         rapidjson::Value local(rapidjson::kArrayType);
         rapidjson::Value& newValue = addToExisting ? jsonObject : local;
         for (auto const& element : var) {
@@ -174,6 +176,8 @@ namespace rapidjson_macros_auto {
         if (!var.has_value())
             return;
         constexpr bool addToExisting = std::is_same_v<decltype(jsonName), SelfValueType const&>;
+        if constexpr (addToExisting)
+            jsonObject.SetArray();
         rapidjson::Value local(rapidjson::kArrayType);
         rapidjson::Value& newValue = addToExisting ? jsonObject : local;
         for (auto const& element : var.value()) {
